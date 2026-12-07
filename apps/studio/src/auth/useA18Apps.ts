@@ -13,8 +13,9 @@ import { api } from "@convex/api";
 // Shared data can. This is the same line hubAuth.tsx draws.
 
 export type AppKey =
-  | "study" | "churchtap" | "sermonsearch" | "talk"
-  | "crew" | "upscreen" | "amplify" | "songbook";
+  | "study" | "churchtap" | "sermonsearch" | "talk" | "artist"
+  | "crew" | "upscreen" | "amplify" | "songbook" | "link" | "forms"
+  | "sites";
 
 export type A18App = { key: AppKey; label: string; url: string; color: string };
 
