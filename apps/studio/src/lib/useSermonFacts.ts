@@ -3,6 +3,7 @@ import { api } from "@convex/api";
 import type { Id } from "@convex/dataModel";
 
 import { readStages, type SermonFacts, type StageReading, type StageSlug } from "./stages";
+import { isStuckUntrimmed, sermonFile } from "./sermonFile";
 import { timelineAsset } from "./timeline";
 
 /**
@@ -54,6 +55,11 @@ export function useSermonFacts(projectId: Id<"amplifyProjects">) {
 
   const source = assets?.find((a) => a.kind === "source_video") ?? null;
   const master = assets?.find((a) => a.kind === "sermon_master") ?? null;
+  // The sermon, however it got here: the master if one was cut, otherwise
+  // an upload somebody has said is already just the sermon. Everything that
+  // used to ask "is there a master?" meaning "is there a sermon?" asks this.
+  const sermon = sermonFile(assets ?? []);
+  const usedAsIs = Boolean(sermon) && sermon?.kind === "source_video";
   // The file this sermon's timestamps count into — the one the transcript
   // was read from, which is the master on a sermon that was trimmed here and
   // the recording itself on one that arrived already cut.
@@ -69,6 +75,7 @@ export function useSermonFacts(projectId: Id<"amplifyProjects">) {
     ),
     hasSource: Boolean(source),
     hasMaster: Boolean(master),
+    usedAsIs,
     transcriptWords: transcript ? transcript.wordCount : null,
     transcriptApproved: transcript?.approved ?? false,
     hasNotes: Boolean(notes),
@@ -102,6 +109,18 @@ export function useSermonFacts(projectId: Id<"amplifyProjects">) {
     assets: assets ?? [],
     source,
     master,
+    sermon,
+    usedAsIs,
+    // Worked on, never trimmed, never marked: the sermons that sat amber on
+    // Source from before an upload could be called the sermon. Offered the
+    // question loudly; never answered for them.
+    stuckUntrimmed: isStuckUntrimmed({
+      hasSource: Boolean(source),
+      hasSermon: Boolean(sermon),
+      hasTranscript: transcript !== null && transcript !== undefined,
+      clipsFound: (clips ?? []).length,
+      trimming: facts.running.has("trim"),
+    }),
     timeline,
     hasTranscript: transcript !== null && transcript !== undefined,
     notes: notes ?? null,

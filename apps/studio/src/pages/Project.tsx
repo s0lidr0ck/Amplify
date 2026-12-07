@@ -16,6 +16,7 @@ import { EditSermonDetails } from "../components/EditSermonDetails";
 import { Jobs } from "../components/Jobs";
 import { StageRail } from "../components/StageRail";
 import { Trim } from "../components/Trim";
+import { UseAsIs, UsedAsIs } from "../components/UseAsIs";
 import { errorText } from "../lib/errorText";
 import { shortName } from "../lib/names";
 import { firstStageNeeding, STAGES, type StageSlug } from "../lib/stages";
@@ -153,7 +154,8 @@ function SourceUpload({ projectId }: { projectId: Id<"amplifyProjects"> }) {
       />
       {error && <p className="text-sm text-danger">{error}</p>}
       <p className="text-2xs text-muted">
-        The whole service is fine — you&rsquo;ll trim the sermon out next.
+        The whole service is fine — you&rsquo;ll trim the sermon out next. If
+        it is already just the sermon, upload it and say so on the next step.
       </p>
     </div>
   );
@@ -236,7 +238,8 @@ export function ProjectPage() {
     return <Navigate to={firstStageNeeding(sermon.readings)} replace />;
   }
 
-  const { source, master, timeline } = sermon;
+  const { source, master, timeline, usedAsIs, stuckUntrimmed } = sermon;
+  const trimming = sermon.facts.running.has("trim");
 
   const sourceRoom = (
     <>
@@ -274,6 +277,8 @@ export function ProjectPage() {
                   Trim it again
                 </button>
               </span>
+            ) : usedAsIs ? (
+              <UsedAsIs projectId={projectId} assetId={source._id} />
             ) : null}
           </div>
         ) : (
@@ -281,15 +286,35 @@ export function ProjectPage() {
         )}
       </div>
 
+      {/* A sermon worked on without ever being trimmed: the ones uploaded
+          already cut before there was a way to say so. The question goes
+          ABOVE the trim there, because for them it is far the likelier
+          answer and the trim card is what they have been stuck looking at.
+          Offered, never assumed. */}
+      {source && stuckUntrimmed && !retrim ? (
+        <UseAsIs assetId={source._id} prominent />
+      ) : null}
+
       {/* Trim appears once there is something to trim and goes once the
-          sermon has been cut. A finished step is clutter, and the master is
-          named in the card above it. */}
-      {source && (!master || retrim) ? (
+          sermon has been cut — or once the upload has been called the
+          sermon, when there is nothing to cut and the backend would refuse
+          it anyway: clips count into the file they were read from, and a
+          trim would move the sermon under them. A finished step is clutter,
+          and the sermon is named in the card above it. */}
+      {source && !usedAsIs && (!master || retrim) ? (
         <Trim
           projectId={projectId}
           sourceAssetId={source._id}
           onQueued={() => setRetrim(false)}
         />
+      ) : null}
+
+      {/* The other way through a fresh upload, beside the trim rather than
+          instead of it: most recordings are whole services, so the trim
+          leads and this waits underneath for the one that is not. Gone
+          while a trim is running — that question has been answered. */}
+      {source && !master && !usedAsIs && !stuckUntrimmed && !trimming ? (
+        <UseAsIs assetId={source._id} />
       ) : null}
 
       {/* Directly under the recording, because this is where somebody is
@@ -301,7 +326,7 @@ export function ProjectPage() {
           sermon that has everything it needs and none of the writing. */}
       <DoTheRest
         projectId={projectId}
-        ready={!!master || sermon.hasTranscript}
+        ready={!!sermon.sermon || sermon.hasTranscript}
       />
 
       {/* Only this room's work. Transcribing reports on the Transcript

@@ -3,6 +3,8 @@ import { api } from "@convex/api";
 import type { Id } from "@convex/dataModel";
 import { useState } from "react";
 
+import { sermonFile } from "../lib/sermonFile";
+
 /**
  * Reading the transcript, fixing it, and saying it is right.
  *
@@ -37,15 +39,19 @@ export function Transcript({
   const enqueue = useMutation(api.amplifyWorker.enqueue);
 
   // Which file to transcribe, and whether one is already being read. The
-  // sermon if it has been cut, the whole service otherwise — transcribing
-  // the source after a trim describes the whole evening, worship and
-  // notices included, and every output written from it inherits that.
+  // sermon if there is one, the recording otherwise — transcribing the
+  // source after a trim describes the whole evening, worship and notices
+  // included, and every output written from it inherits that.
+  //
+  // "The sermon" is the master, or an upload that arrived already cut and
+  // was marked so. Asking for the master alone called that upload "the
+  // whole service" on the button, which it was not.
   const assets = useQuery(api.amplifyMedia.listAssets, { projectId });
   const jobs = useQuery(api.amplifyWorker.listJobs, { projectId });
-  const master = (assets ?? []).find((a) => a.kind === "sermon_master");
+  const sermon = sermonFile(assets ?? []);
   const raw = (assets ?? []).find((a) => a.kind === "source_video");
-  const source = (master ?? raw)?._id ?? null;
-  const trimmed = Boolean(master);
+  const source = (sermon ?? raw)?._id ?? null;
+  const isSermon = Boolean(sermon);
   const running = (jobs ?? []).some(
     (j) =>
       j.jobType === "transcribe" &&
@@ -102,7 +108,14 @@ export function Transcript({
             }}
             className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:opacity-40"
           >
-            {busy ? "Starting…" : trimmed ? "Transcribe the sermon" : "Transcribe the whole service"}
+            {/* Not "the whole service" for the unmarked case. Whether it
+                is one is exactly what has not been said yet, and a sermon
+                uploaded already cut was being told it was a service. */}
+            {busy
+              ? "Starting…"
+              : isSermon
+                ? "Transcribe the sermon"
+                : "Transcribe the recording as it is"}
           </button>
         )}
       </div>

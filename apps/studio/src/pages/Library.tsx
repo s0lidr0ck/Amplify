@@ -171,7 +171,11 @@ export function LibraryPage({ churchId }: { churchId: string }) {
                         tell a clip from a whole sermon was the duration —
                         which the service recordings don't carry. */}
                     <span className="shrink-0 rounded-md bg-surface-strong px-2 py-0.5 text-2xs font-medium text-muted">
-                      {KIND_LABELS[m.kind] ?? m.kind}
+                      {/* A sermon uploaded already cut is a sermon, whatever
+                          its row is called underneath. */}
+                      {m.isSermon
+                        ? KIND_LABELS.sermon_master
+                        : (KIND_LABELS[m.kind] ?? m.kind)}
                     </span>
                     <span
                       className="truncate text-sm text-ink"
