@@ -31,6 +31,30 @@ Trimming runs on the worker and takes a few minutes. When it finishes you
 have a **sermon** file separate from the service recording, and that is what
 everything downstream reads.
 
+## If it is already just the sermon
+
+Sometimes the file you have is the sermon and nothing else — somebody cut
+it before it reached you, or you are re-filing one from another week. There
+is nothing to trim, so do not trim it.
+
+Under the trim there is a second card: **This is already just the sermon —
+use it as is**. Press it and the upload becomes the sermon. It is
+transcribed straight away, exactly as it would be after a trim, and the
+video is not stored a second time.
+
+> Only press it when the file really does start and end with the preaching.
+> Everything is written from the whole of it, so a service used as it is
+> gets a blog post that opens with the notices.
+
+**Undo** sits beside it afterwards, for the day it turns out to be the whole
+service after all. It goes away once clips have been found in the file or
+the video has gone to YouTube, because by then other work is counting on it.
+A sermon used as it is cannot be trimmed until that is undone.
+
+An older sermon that was transcribed without ever being trimmed asks the
+same question at the top of its Source room. Answer it once and the rail
+stops sending you back there.
+
 ## Changing your mind
 
 **Trim it again** is always there. Re-trimming makes a new sermon file; the

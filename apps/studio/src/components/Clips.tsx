@@ -98,7 +98,25 @@ function parseAnalysis(json: string | null): Analysis | null {
  * order JSON.parse happened to produce. `editor` is left out: it is the same
  * judgement as the headline number.
  */
-const SCORE_ORDER = ["hook", "cadence", "standalone", "emotion"];
+const SCORE_ORDER = [
+  "felt_need",
+  "payoff",
+  "hook",
+  "standalone",
+  "cadence",
+  "emotion",
+];
+
+/** How a sub-score is named on screen; anything unlisted shows its key. */
+const SCORE_LABEL: Record<string, string> = {
+  felt_need: "felt need",
+};
+
+/** Listed scores first, in order; any score the ranker adds later goes last. */
+const scoreRank = (name: string) => {
+  const i = SCORE_ORDER.indexOf(name);
+  return i === -1 ? SCORE_ORDER.length : i;
+};
 
 function subScores(analysis: Analysis | null): [string, number][] {
   return Object.entries(analysis?.editorial_scores ?? {})
@@ -106,7 +124,7 @@ function subScores(analysis: Analysis | null): [string, number][] {
       (entry): entry is [string, number] =>
         typeof entry[1] === "number" && entry[0] !== "editor",
     )
-    .sort((a, b) => SCORE_ORDER.indexOf(a[0]) - SCORE_ORDER.indexOf(b[0]));
+    .sort((a, b) => scoreRank(a[0]) - scoreRank(b[0]));
 }
 
 const scoreTone = (value: number) =>
@@ -192,7 +210,9 @@ function ScoreBar({
   return (
     <span className="grid gap-1">
       <span className="flex items-baseline gap-1.5">
-        <span className="text-2xs capitalize text-faint">{name}</span>
+        <span className="text-2xs capitalize text-faint">
+          {SCORE_LABEL[name] ?? name.replace(/_/g, " ")}
+        </span>
         <span
           className={`text-2xs font-semibold tabular-nums ${
             tone === "ok"

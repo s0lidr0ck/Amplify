@@ -11,6 +11,7 @@ import { firstStageNeeding, readStages, type SermonFacts } from "./stages";
 const EMPTY: SermonFacts = {
   hasSource: false,
   hasMaster: false,
+  usedAsIs: false,
   transcriptWords: null,
   transcriptApproved: false,
   hasNotes: false,
@@ -57,6 +58,15 @@ describe("reading the rooms", () => {
     const r = readStages(facts({ hasSource: true }));
     expect(r.source.state).toBe("attention");
     expect(r.source.caption).toMatch(/not trimmed/);
+  });
+
+  it("calls an upload used as the sermon done, and says how", () => {
+    // Nothing was cut, so "sermon cut out" would be a lie — but the room is
+    // finished, and amber here is what sent people back to a trim they had
+    // no use for every time they opened the sermon.
+    const r = readStages(facts({ hasSource: true, usedAsIs: true }));
+    expect(r.source.state).toBe("done");
+    expect(r.source.caption).toMatch(/used as uploaded/);
   });
 
   it("live work outranks everything on the rail", () => {
@@ -126,6 +136,26 @@ describe("where to land", () => {
         readStages(facts({ hasSource: true, hasMaster: true })),
       ),
     ).toBe("transcript");
+  });
+
+  it("stops returning to Source once the upload is the sermon", () => {
+    // The sermon that arrived already cut. Before it could be marked, Source
+    // stayed amber for ever and — being the first room — won every time:
+    // a finished sermon opened on the trim card.
+    const worked = {
+      hasSource: true,
+      transcriptWords: 6200,
+      transcriptApproved: true,
+      writingReady: 5,
+      visualsReady: true,
+      hasCover: true,
+      clipsFound: 10,
+      clipsCut: 3,
+    };
+    expect(firstStageNeeding(readStages(facts(worked)))).toBe("source");
+    expect(
+      firstStageNeeding(readStages(facts({ ...worked, usedAsIs: true }))),
+    ).toBe("clips");
   });
 
   it("goes to live work ahead of a queue of chores", () => {

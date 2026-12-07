@@ -4,6 +4,7 @@ import type { Id } from "@convex/dataModel";
 import { useState } from "react";
 
 import { errorText } from "../lib/errorText";
+import { sermonFile } from "../lib/sermonFile";
 
 /**
  * Sending it out.
@@ -112,8 +113,16 @@ export function Publish({ projectId }: { projectId: Id<"amplifyProjects"> }) {
   const out = publications.filter((p) => p.status === "posted").length;
   const approved = transcript?.approved ?? false;
 
+  // The file a row sends. For the full sermon that is "the sermon", which
+  // is a master or an upload used as it arrived — not sermon_master by
+  // name, which hid the link on every sermon that was uploaded already cut.
+  const fileOf = (kind: string) =>
+    kind === "sermon_master"
+      ? sermonFile(assets.filter((a) => a.status === "ready"))
+      : (assets.find((a) => a.kind === kind && a.status === "ready") ?? null);
+
   const openFile = async (kind: string) => {
-    const asset = assets.find((a) => a.kind === kind && a.status === "ready");
+    const asset = fileOf(kind);
     if (!asset) return;
     setBusy(kind);
     try {
@@ -367,7 +376,7 @@ export function Publish({ projectId }: { projectId: Id<"amplifyProjects"> }) {
                     See it
                   </a>
                 )}
-                {file && assets.some((a) => a.kind === file && a.status === "ready") && (
+                {file && fileOf(file) && (
                   <button
                     disabled={busy === file}
                     onClick={() => void openFile(file)}
