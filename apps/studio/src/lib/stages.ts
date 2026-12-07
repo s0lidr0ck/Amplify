@@ -103,6 +103,9 @@ export type SermonFacts = {
   hasCover: boolean;
   hasSource: boolean;
   hasMaster: boolean;
+  /** The upload is the sermon itself: it arrived already cut, and somebody
+   *  said so. Finishes Source exactly as a master does. */
+  usedAsIs: boolean;
   transcriptWords: number | null;
   transcriptApproved: boolean;
   /** The preacher's manuscript, when a guide is being written before the
@@ -138,9 +141,16 @@ export function readStages(f: SermonFacts): Record<StageSlug, StageReading> {
         ? { state: "attention", caption: "nothing uploaded" }
         : f.hasMaster
           ? { state: "done", caption: "sermon cut out" }
-          : // Usable without trimming — the whole service transcribes fine,
-            // it just describes the singing too. Amber rather than done.
-            { state: "attention", caption: "not trimmed yet" };
+          : f.usedAsIs
+            ? // Nothing was cut, so it does not say so. But the room is
+              // finished: an upload that is already the sermon has no trim
+              // left to do, and leaving it amber sent every such sermon
+              // back here each time it was opened.
+              { state: "done", caption: "used as uploaded" }
+            : // Usable without trimming — the whole service transcribes
+              // fine, it just describes the singing too. Amber rather than
+              // done.
+              { state: "attention", caption: "not trimmed yet" };
 
   const transcript: StageReading = f.running.has("transcribe")
     ? { state: "running", caption: "listening to the sermon" }
